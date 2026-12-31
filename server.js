@@ -110,7 +110,7 @@ function handleApi(req, res, url) {
   const q = url.searchParams;
 
   if (req.method === 'GET' && path === '/api/ping') {
-    return json(res, 200, { ok: true, name: 'RAUF SafeGuard relay', time: now() });
+    return json(res, 200, { ok: true, name: 'RAUF SafeGuard relay', time: now(), uptimeSec: Math.round(process.uptime()) });
   }
 
   if (req.method === 'POST') {
@@ -377,6 +377,7 @@ function handleGet(req, res, url) {
     if (r) {
       return json(res, 200, {
         ok: true,
+        hasCode: true,
         request: {
           controllerId: r.controllerId,
           controllerName: r.controllerName,
@@ -384,7 +385,13 @@ function handleGet(req, res, url) {
         },
       });
     }
-    return json(res, 200, { ok: true, request: null });
+    // hasCode=false tells the app that its displayed code is no longer valid on this
+    // server instance (e.g. the relay restarted), so the target auto-creates a new one.
+    let hasCode = false;
+    for (const v of pairCodes.values()) {
+      if (v.targetId === dev.deviceId && v.expires > now()) { hasCode = true; break; }
+    }
+    return json(res, 200, { ok: true, request: null, hasCode });
   }
 
   if (path === '/api/pair/status') {
@@ -408,7 +415,13 @@ function handleGet(req, res, url) {
         return json(res, 200, { ok: true, status: notice.status || 'denied' });
       }
     }
-    return json(res, 200, { ok: true, status: 'pending' });
+    // No active pair, no notice: report 'pending' only while this controller really has
+    // a live pairing request. Otherwise 'none' (e.g. the request was lost on a restart).
+    let hasPending = false;
+    for (const r of pairRequests.values()) {
+      if (r.controllerId === dev.deviceId) { hasPending = true; break; }
+    }
+    return json(res, 200, { ok: true, status: hasPending ? 'pending' : 'none' });
   }
 
   if (path === '/api/target/poll') {
