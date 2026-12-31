@@ -1,0 +1,13 @@
+{
+  "name": "rauf-safeguard-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency relay server for RAUF SafeGuard (consent-based remote support app)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
