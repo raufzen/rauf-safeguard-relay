@@ -1,0 +1,19 @@
+name: Keep relay awake
+
+# Render's free web service sleeps after ~15 minutes without traffic.
+# This scheduled ping keeps https://rauf-safeguard-relay.onrender.com warm
+# so pairing state (kept in memory) survives between sessions.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping relay health endpoint
+        run: |
+          curl -fsS --max-time 60 https://rauf-safeguard-relay.onrender.com/api/ping
+          echo
